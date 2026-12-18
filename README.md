@@ -1,6 +1,6 @@
 # AWS Infrastructure Deployment with Terraform
 
-**Five independent infrastructure-as-code labs: networking, compute, storage, and reusable configuration**  
+**Five independent Terraform labs: networking, compute, storage, and reusable configuration**  
 KodeKloud: Nautilus DevOps hands-on labs
 
 ![Hawk-themed cover for AWS Infrastructure Deployment with Terraform](images/terraform-aws-cover.jpg)
@@ -9,9 +9,9 @@ KodeKloud: Nautilus DevOps hands-on labs
 
 I completed **five Terraform labs** covering core AWS infrastructure tasks: creating a security group, provisioning a VPC, launching an EC2 instance with an SSH key pair, creating an EBS volume, and deploying a VPC using input variables.
 
-For each Nautilus exercise, I wrote the resource configuration, reviewed the plan, applied it, and checked the result. This gave me practice working with both new resources and references to existing ones.
+For each Nautilus exercise, I wrote the resource configuration, reviewed the plan, applied it, and checked the result. Some configurations created new resources; others used references to resources already in the environment.
 
-The exercises used separate training environments. The EC2 record does not show it running in either newly created VPC, and the EBS volume remained unattached.
+The exercises used separate training environments. The EC2 instance was not verified in either newly created VPC, and the EBS volume remained unattached.
 
 **Technologies:** Terraform · AWS provider · Amazon VPC · EC2 · EBS · Security Groups · TLS provider · HCL · AWS CLI
 
@@ -31,7 +31,7 @@ The exercises used separate training environments. The EC2 record does not show 
 
 ## 1. AWS Security Group: Lab 2
 
-**Scenario:** Application servers need HTTP access for web traffic and SSH access for administration. Rather than entering firewall rules manually, I used Terraform to define a security group in the **existing default VPC**.
+**Scenario:** Application servers need HTTP access for web traffic and SSH access for administration. I defined those rules in a Terraform security group within the **existing default VPC**.
 
 ```hcl
 data "aws_vpc" "default" {
@@ -81,7 +81,7 @@ aws --endpoint-url=http://aws:4566 ec2 describe-security-groups \
 
 ![AWS CLI output confirming the security group and its configured rules](images/02-security-group-cli.png)
 
-The output showed the expected group, VPC association, HTTP/SSH ingress, and outbound configuration. That provided verification beyond the Terraform success message. The lab's **SSH rule was open to `0.0.0.0/0`**; a production configuration should restrict management access to trusted sources or use a managed-access service.
+The AWS CLI output confirmed the expected group, VPC association, HTTP/SSH ingress, and outbound configuration. The lab's **SSH rule was open to `0.0.0.0/0`**; a production configuration should restrict management access to trusted sources or use a managed-access service.
 
 **Troubleshooting:** I corrected an early misplaced closing brace, changed outbound `protocol = "1"` to `"-1"` (all protocols), and fixed the AWS CLI command from singular `describe-security-group` to plural `describe-security-groups`.
 
@@ -141,9 +141,9 @@ resource "aws_instance" "devops" {
 
 The key dependency is explicit: `tls_private_key` produces a public key, `aws_key_pair` registers it, and `aws_instance` references the registered key name. Separating those resources also corrected an earlier mistake where I had placed AWS key-pair arguments inside the TLS resource.
 
-**Result:** My lab notes record a plan of **3 to add**, an apply result of **3 added, 0 changed, 0 destroyed**, and a passing KodeKloud validation. The AWS default security group was used because no custom security group was specified in this EC2 configuration. **A successful SSH login to this specific instance was not documented.**
+**Result:** My lab notes record a plan of **3 to add**, an apply result of **3 added, 0 changed, 0 destroyed**, and a passing KodeKloud validation. The AWS default security group was used because no custom security group was specified in this EC2 configuration. I did not record an SSH login to this instance.
 
-**Security consideration:** Terraform-generated private-key material can be retained in Terraform state. Private keys, `.tfstate` files, and other secret-bearing artifacts must not be committed to a public repository. The available EC2 screenshot lists a different AMI from the written configuration, so it is not included as a record of this deployment.
+**Private keys and state:** Terraform-generated private-key material can be retained in Terraform state. Private keys, `.tfstate` files, and other files containing secrets must not be committed to a public repository. The available EC2 screenshot lists a different AMI from the written configuration, so I left it out of this section.
 
 ## 4. Amazon EBS Volume: Lab 9
 
@@ -169,9 +169,9 @@ The configuration specifies a **2 GiB gp3** volume in one Availability Zone. Kee
 
 **Scope:** The EBS volume was created **independently**. This lab did not attach, format, mount, or test it on an EC2 instance.
 
-## 5. Variable-Based VPC: Lab 35
+## 5. VPC Configuration with Variables: Lab 35
 
-**Scenario:** A second networking exercise addressed maintainability. Instead of editing a resource block whenever a VPC name or address range changed, I used Terraform input variables.
+**Scenario:** A second networking exercise needed a reusable VPC configuration. I moved the name and address range into input variables so they could change without editing the resource block.
 
 `variables.tf`:
 
@@ -205,14 +205,14 @@ Terraform automatically loads `.tf` files in the same working directory. The ref
 
 ---
 
-## Results and Practical Lessons
+## Results and Configuration Notes
 
-Across these labs, I practiced creating infrastructure using Terraform resource blocks, retrieving existing infrastructure through a data source, passing outputs between dependent resources, and moving hardcoded values into input variables. The repeated **`init → plan → apply`** workflow taught me to review intended changes before accepting them.
+The configurations cover resource creation, an existing VPC lookup through a data source, dependencies between resources, and input variables. For each change, I followed **`init → plan → apply`** and reviewed the planned additions or updates before applying them.
 
-The most useful troubleshooting lessons were concrete: a wrong HCL block boundary can change the resource structure; AWS tag capitalization matters for requirements; a protocol value of `1` is not the same as `-1`; and CLI verification can reveal whether the intended AWS configuration exists independently of Terraform's output.
+The configuration fixes involved HCL block boundaries, AWS tag capitalization, protocol values, and a CLI command name. In particular, changing `protocol = "1"` to `"-1"` corrected the outbound rule to allow all protocols. The AWS CLI check then confirmed the deployed security group independently of Terraform's output.
 
-The five exercises covered resource creation and configuration, with an additional AWS CLI check of the security group. The saved results do not establish a combined application stack, a successful SSH connection to the documented EC2 instance, EBS attachment, a public subnet, or production availability and security controls. The security-group check used the AWS-compatible lab endpoint.
+The five exercises covered resource creation and configuration, with an additional AWS CLI check of the security group. The labs did not include a combined application stack, a recorded SSH login to the documented EC2 instance, EBS attachment, a public subnet, or production availability and security controls. The security-group check used the AWS-compatible lab endpoint.
 
-I now have examples of data sources, resource dependencies, and input variables to refer back to. These were training deployments, and I did not measure operational time savings.
+The examples can be reused independently when reviewing data sources, resource dependencies, or input variables. They were training deployments; operational time savings were not measured.
 
-**Skills practiced:** Terraform · HCL · AWS VPC · Security Groups · EC2 · EBS · SSH Key Pairs · Variables · Resource Dependencies · Data Sources · AWS CLI · Infrastructure as Code
+**Technical areas:** Terraform · HCL · AWS VPC · Security Groups · EC2 · EBS · SSH Key Pairs · Variables · Resource Dependencies · Data Sources · AWS CLI · Infrastructure as Code
