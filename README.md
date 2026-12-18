@@ -1,17 +1,17 @@
 # AWS Infrastructure Deployment with Terraform
 
 **Five independent infrastructure-as-code labs: networking, compute, storage, and reusable configuration**  
-KodeKloud — Nautilus DevOps hands-on labs
+KodeKloud: Nautilus DevOps hands-on labs
 
 ![Hawk-themed cover for AWS Infrastructure Deployment with Terraform](images/terraform-aws-cover.jpg)
 
-## Project Overview
+## Overview
 
 I completed **five Terraform labs** covering core AWS infrastructure tasks: creating a security group, provisioning a VPC, launching an EC2 instance with an SSH key pair, creating an EBS volume, and deploying a VPC using input variables.
 
-The Nautilus DevOps scenarios centered on a gradual move toward cloud infrastructure. The common requirement was to define resources in code, review proposed changes, and confirm what Terraform actually created rather than repeating manual configuration in the AWS console.
+For each Nautilus exercise, I wrote the resource configuration, reviewed the plan, applied it, and checked the result. This gave me practice working with both new resources and references to existing ones.
 
-**These were separate exercises in a training environment, not one integrated AWS architecture.** In particular, the EC2 instance was not demonstrated running inside either newly created VPC, and the EBS volume was not attached to that instance.
+The exercises used separate training environments. The EC2 record does not show it running in either newly created VPC, and the EBS volume remained unattached.
 
 **Technologies:** Terraform · AWS provider · Amazon VPC · EC2 · EBS · Security Groups · TLS provider · HCL · AWS CLI
 
@@ -29,7 +29,7 @@ The Nautilus DevOps scenarios centered on a gradual move toward cloud infrastruc
 
 ---
 
-## 1. AWS Security Group — Lab 2
+## 1. AWS Security Group: Lab 2
 
 **Scenario:** Application servers need HTTP access for web traffic and SSH access for administration. Rather than entering firewall rules manually, I used Terraform to define a security group in the **existing default VPC**.
 
@@ -85,7 +85,7 @@ The output showed the expected group, VPC association, HTTP/SSH ingress, and out
 
 **Troubleshooting:** I corrected an early misplaced closing brace, changed outbound `protocol = "1"` to `"-1"` (all protocols), and fixed the AWS CLI command from singular `describe-security-group` to plural `describe-security-groups`.
 
-## 2. AWS VPC — Lab 4
+## 2. AWS VPC: Lab 4
 
 **Scenario:** Before deploying more cloud resources, the team needed a dedicated network with a known IPv4 range.
 
@@ -109,11 +109,11 @@ terraform apply
 
 ![Terraform confirming successful creation of nautilus-vpc](images/03-vpc-apply.png)
 
-**Verified result:** Terraform planned **1 resource to add**, then reported **1 added, 0 changed, 0 destroyed**. The lab notes also record a successful KodeKloud validation. During configuration, I corrected the AWS tag key from `name` to `Name` to meet the expected naming convention.
+**Result:** Terraform planned **1 resource to add**, then reported **1 added, 0 changed, 0 destroyed**. The lab notes also record a successful KodeKloud validation. During configuration, I corrected the AWS tag key from `name` to `Name` to meet the expected naming convention.
 
-This created a VPC, **not** a complete network topology with application subnets, gateways, or running servers.
+This exercise stopped at VPC creation. Subnets, gateways, and servers were outside its scope.
 
-## 3. EC2 Instance and SSH Key Pair — Lab 7
+## 3. EC2 Instance and SSH Key Pair: Lab 7
 
 **Scenario:** The team needed a repeatable way to deploy an Amazon Linux EC2 instance with an SSH public key registered in AWS.
 
@@ -141,11 +141,11 @@ resource "aws_instance" "devops" {
 
 The key dependency is explicit: `tls_private_key` produces a public key, `aws_key_pair` registers it, and `aws_instance` references the registered key name. Separating those resources also corrected an earlier mistake where I had placed AWS key-pair arguments inside the TLS resource.
 
-**Documented result:** The lab notes record a plan of **3 to add** and a successful apply of **3 added, 0 changed, 0 destroyed**, with KodeKloud validation passing. The AWS default security group was used because no custom security group was specified in this EC2 configuration. **A successful SSH login to this specific instance was not documented.**
+**Result:** My lab notes record a plan of **3 to add**, an apply result of **3 added, 0 changed, 0 destroyed**, and a passing KodeKloud validation. The AWS default security group was used because no custom security group was specified in this EC2 configuration. **A successful SSH login to this specific instance was not documented.**
 
-**Security consideration:** Terraform-generated private-key material can be retained in Terraform state. Private keys, `.tfstate` files, and other secret-bearing artifacts must not be committed to a public repository. The supplied EC2 screenshot lists a different AMI from this lab's written configuration, so I have not used it as proof of this exact deployment.
+**Security consideration:** Terraform-generated private-key material can be retained in Terraform state. Private keys, `.tfstate` files, and other secret-bearing artifacts must not be committed to a public repository. The available EC2 screenshot lists a different AMI from the written configuration, so it is not included as a record of this deployment.
 
-## 4. Amazon EBS Volume — Lab 9
+## 4. Amazon EBS Volume: Lab 9
 
 **Scenario:** The team needed independently provisioned block storage for potential use by future compute workloads.
 
@@ -165,11 +165,11 @@ The configuration specifies a **2 GiB gp3** volume in one Availability Zone. Kee
 
 ![Terraform confirming successful EBS volume creation](images/04-ebs-apply.png)
 
-**Verified result:** The plan showed **1 to add**, and the apply completed **1 added, 0 changed, 0 destroyed**, returning an AWS volume ID. I corrected the resource's Name tag from an earlier value to `nautilus-volume` after checking the lab requirements.
+**Result:** The plan showed **1 to add**, and the apply completed **1 added, 0 changed, 0 destroyed**, returning an AWS volume ID. I corrected the resource's Name tag from an earlier value to `nautilus-volume` after checking the lab requirements.
 
 **Scope:** The EBS volume was created **independently**. This lab did not attach, format, mount, or test it on an EC2 instance.
 
-## 5. Variable-Based VPC — Lab 35
+## 5. Variable-Based VPC: Lab 35
 
 **Scenario:** A second networking exercise addressed maintainability. Instead of editing a resource block whenever a VPC name or address range changed, I used Terraform input variables.
 
@@ -201,7 +201,7 @@ Terraform automatically loads `.tf` files in the same working directory. The ref
 
 ![Terraform confirming successful variable-based VPC deployment](images/05-variable-vpc-apply.png)
 
-**Verified result:** The plan showed the expected `10.0.0.0/16` address range and `devops-vpc` name; the apply completed **1 added, 0 changed, 0 destroyed**. This is a separate VPC exercise from Lab 4, not a modification of `nautilus-vpc`.
+**Result:** The plan showed the expected `10.0.0.0/16` address range and `devops-vpc` name; the apply completed **1 added, 0 changed, 0 destroyed**. This is a separate VPC exercise from Lab 4, not a modification of `nautilus-vpc`.
 
 ---
 
@@ -211,10 +211,8 @@ Across these labs, I practiced creating infrastructure using Terraform resource 
 
 The most useful troubleshooting lessons were concrete: a wrong HCL block boundary can change the resource structure; AWS tag capitalization matters for requirements; a protocol value of `1` is not the same as `-1`; and CLI verification can reveal whether the intended AWS configuration exists independently of Terraform's output.
 
-**What was demonstrated:** successful Terraform provisioning across five isolated exercises, AWS CLI verification of the security group, and correctly scoped infrastructure definitions for VPC, compute, storage, and variables.
+The five exercises covered resource creation and configuration, with an additional AWS CLI check of the security group. The saved results do not establish a combined application stack, a successful SSH connection to the documented EC2 instance, EBS attachment, a public subnet, or production availability and security controls. The security-group check used the AWS-compatible lab endpoint.
 
-**What was not demonstrated:** a combined application stack, working SSH connectivity to the documented EC2 instance, an EBS attachment, a deployed public subnet, or production availability and security controls. The AWS-compatible lab endpoint is not evidence that every exercise deployed into a production AWS account.
-
-The operational value of Infrastructure as Code is a repeatable, reviewable configuration process. These labs illustrate those fundamentals; they do not establish measured time savings or production readiness.
+I now have examples of data sources, resource dependencies, and input variables to refer back to. These were training deployments, and I did not measure operational time savings.
 
 **Skills practiced:** Terraform · HCL · AWS VPC · Security Groups · EC2 · EBS · SSH Key Pairs · Variables · Resource Dependencies · Data Sources · AWS CLI · Infrastructure as Code
